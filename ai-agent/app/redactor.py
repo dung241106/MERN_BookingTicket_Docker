@@ -8,6 +8,7 @@ REDACTION_PATTERNS = [
     (re.compile(r"\b(?:sk|pk|rk)_(?:test|live)_[A-Za-z0-9_\-]{10,}\b"), "[REDACTED_API_KEY]"),
     (re.compile(r"\bwhsec_[A-Za-z0-9_\-]{10,}\b"), "[REDACTED_WEBHOOK_SECRET]"),
     (re.compile(r"\bAIza[0-9A-Za-z\-_]{20,}\b"), "[REDACTED_GOOGLE_KEY]"),
+    (re.compile(r"\bAQ\.[0-9A-Za-z\-_]{20,}\b"), "[REDACTED_VERTEX_KEY]"),
     (re.compile(r"\bsk-[A-Za-z0-9_\-]{20,}\b"), "[REDACTED_LLM_KEY]"),
     # MongoDB connection strings with credentials
     (re.compile(r"mongodb(?:\+srv)?://[^\s\"'<>]+", re.IGNORECASE), "[REDACTED_MONGO_URI]"),
