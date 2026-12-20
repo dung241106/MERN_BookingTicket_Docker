@@ -3,9 +3,9 @@ name: quickshow-docker
 services:
   # ==================== DATABASE (Internal Network Only) ====================
   mongo:
-    image: mongo:7
+    image: mongo:8.0
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-${MONGO_ROOT_USERNAME:-quickshow_admin}}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
     volumes:
       - mongo_data:/data/db
@@ -41,7 +41,7 @@ services:
       PORT: "3000"
       SERVICE_ROLE: api
       FRONTEND_URL: http://localhost:8080
-      MONGODB_URL: ${MONGODB_URL_OVERRIDE:-mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/quickshow?authSource=admin}
+      MONGODB_URL: ${MONGODB_URL_OVERRIDE:-mongodb://${MONGO_ROOT_USER:-${MONGO_ROOT_USERNAME:-quickshow_admin}}:${MONGO_ROOT_PASSWORD}@mongo:27017/quickshow?authSource=admin}
       MONGODB_DB_NAME: quickshow
     expose:
       - "3000"
@@ -84,7 +84,7 @@ services:
       WORKER_PORT: "3001"
       SERVICE_ROLE: worker
       FRONTEND_URL: http://localhost:8080
-      MONGODB_URL: ${MONGODB_URL_OVERRIDE:-mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/quickshow?authSource=admin}
+      MONGODB_URL: ${MONGODB_URL_OVERRIDE:-mongodb://${MONGO_ROOT_USER:-${MONGO_ROOT_USERNAME:-quickshow_admin}}:${MONGO_ROOT_PASSWORD}@mongo:27017/quickshow?authSource=admin}
       MONGODB_DB_NAME: quickshow
     expose:
       - "3001"
@@ -152,13 +152,30 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # ==================== INNGEST DEV SERVER (Synced to Worker) ====================
+  inngest:
+    image: inngest/inngest:latest
+    command: inngest dev -u http://worker:3001/api/inngest
+    ports:
+      - "127.0.0.1:8288:8288"
+    depends_on:
+      worker:
+        condition: service_healthy
+    networks:
+      backend_net:
+        aliases:
+          - quickshow-inngest-dev
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: "0.25"
+
   # ==================== AUTOMATED BACKUP SCHEDULER ====================
   backup-scheduler:
     image: quickshow-backup:${APP_VERSION:-latest}
     build:
       context: ./backup
     environment:
-      MONGO_URI: ${MONGODB_URL_OVERRIDE:-mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/quickshow?authSource=admin}
+      MONGO_URI: ${MONGODB_URL_OVERRIDE:-mongodb://${MONGO_ROOT_USER:-${MONGO_ROOT_USERNAME:-quickshow_admin}}:${MONGO_ROOT_PASSWORD}@mongo:27017/quickshow?authSource=admin}
       BACKUP_CRON: ${BACKUP_CRON:-0 2 * * *}
       BACKUP_RETENTION_COUNT: ${BACKUP_RETENTION_COUNT:-7}
       RUN_ON_STARTUP: "true"

@@ -1,4 +1,4 @@
-FROM mongo:7
+FROM mongo:8.0
 
 ARG SUPERCRONIC_VERSION=v0.2.33
 
