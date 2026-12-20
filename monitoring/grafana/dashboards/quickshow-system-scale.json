@@ -4,7 +4,7 @@
   "tags": ["quickshow", "docker", "scale"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "10s",
   "panels": [
     {
@@ -15,7 +15,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "count(container_last_seen{container_label_com_docker_compose_project=\"quickshow-docker\"})",
+          "expr": "count(container_last_seen{name=~\"quickshow-.*\"}) or ai_agent_containers_observed",
           "refId": "A"
         }
       ]
@@ -28,7 +28,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "count(container_last_seen{container_label_com_docker_compose_service=\"api\"})",
+          "expr": "count(container_last_seen{name=~\"quickshow-docker-api-.*\"})",
           "refId": "A"
         }
       ]
@@ -41,8 +41,8 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "container_memory_usage_bytes{container_label_com_docker_compose_project=\"quickshow-docker\"} / 1024 / 1024",
-          "legendFormat": "{{container_label_com_docker_compose_service}} ({{name}})",
+          "expr": "container_memory_usage_bytes{name=~\"quickshow-.*\"} / 1024 / 1024",
+          "legendFormat": "{{name}}",
           "refId": "A"
         }
       ]
@@ -55,8 +55,8 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=\"quickshow-docker\"}[1m])",
-          "legendFormat": "{{container_label_com_docker_compose_service}} ({{name}})",
+          "expr": "rate(container_cpu_usage_seconds_total{name=~\"quickshow-.*\"}[1m])",
+          "legendFormat": "{{name}}",
           "refId": "A"
         }
       ]
