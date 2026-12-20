@@ -31,7 +31,7 @@ from .redactor import redact_sensitive_text
 DOCKER_HOST = os.getenv("DOCKER_HOST", "http://docker-socket-proxy:2375")
 PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")
-LLM_MODEL = os.getenv("LLM_MODEL", "gemini-2.5-flash")
+LLM_MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 CHECK_INTERVAL = int(os.getenv("CHECK_INTERVAL_SECONDS", "180"))
 ALLOWED_RESTARTS = os.getenv("ALLOWED_RESTART_SERVICES", "api,worker").split(",")

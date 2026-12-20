@@ -37,7 +37,7 @@ class LLMAdvisor:
     def __init__(
         self,
         provider: str = "gemini",
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-3.5-flash-lite",
         api_key: str = "",
         max_calls_per_hour: int = 20,
     ) -> None:

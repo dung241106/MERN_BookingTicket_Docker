@@ -285,7 +285,7 @@ services:
       DOCKER_HOST: http://docker-socket-proxy:2375
       PROMETHEUS_URL: http://prometheus:9090
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
-      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       LLM_API_KEY: ${LLM_API_KEY:-}
       ALLOWED_RESTART_SERVICES: ${AI_ALLOWED_RESTART_SERVICES:-api,worker}
       MAX_RESTARTS_PER_30M: ${AI_MAX_RESTARTS_PER_30M:-2}
