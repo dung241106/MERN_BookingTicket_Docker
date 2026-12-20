@@ -1,0 +1,72 @@
+name: Source Code & Container Security Monitor
+
+on:
+  push:
+    branches: ["main", "feat/**"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    # Weekly automated supply-chain & source security audit
+    - cron: "0 3 * * 1"
+
+jobs:
+  secret-and-code-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Hadolint Dockerfiles
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: |
+            client/Dockerfile
+            server/Dockerfile
+            server/Dockerfile.worker
+            backup/Dockerfile
+            ai-agent/Dockerfile
+          failure-threshold: error
+
+      - name: Trivy filesystem & IaC scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln,misconfig,secret"
+          severity: "CRITICAL,HIGH"
+          exit-code: "0"
+
+  ai-security-and-backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run server unit tests
+        working-directory: server
+        run: |
+          npm ci
+          npm test
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run AI Agent security unit tests
+        working-directory: ai-agent
+        run: |
+          pip install -r requirements.txt
+          python -m unittest discover -s tests -v

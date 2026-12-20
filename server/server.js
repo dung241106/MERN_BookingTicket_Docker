@@ -1,4 +1,5 @@
 import "./config/env.js";
+import os from "node:os";
 import express from "express";
 import cors from "cors";
 import { pathToFileURL } from "node:url";
@@ -14,13 +15,33 @@ import { protectAdmin } from "./middleware/auth.js";
 import { stripeWebhooks } from "./controllers/stripeWebhooks.js";
 
 const app = express();
-app.post("/api/stripe", express.raw({ type: "application/json" }), stripeWebhooks);
-app.use(express.json());
+const serviceRole = (process.env.SERVICE_ROLE || "all").toLowerCase();
+const includeThirdPartyRoutes = serviceRole !== "api";
+
+if (includeThirdPartyRoutes) {
+  app.post("/api/stripe", express.raw({ type: "application/json" }), stripeWebhooks);
+}
+
+app.use(express.json({ limit: "2mb" }));
 const origins = (process.env.FRONTEND_URL || "http://localhost:5173").split(",").map((url) => url.trim().replace(/\/$/, ""));
 app.use(cors({ origin: origins }));
+
 app.get("/", (req, res) => res.send("Server is live"));
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    role: serviceRole,
+    hostname: os.hostname(),
+    uptimeSeconds: Math.round(process.uptime()),
+  });
+});
+
 app.use(clerkMiddleware());
-app.use("/api/inngest", serve({ client: inngest, functions }));
+
+if (includeThirdPartyRoutes) {
+  app.use("/api/inngest", serve({ client: inngest, functions }));
+}
+
 app.use("/api/show", showRouter);
 app.use("/api/booking", bookingRouter);
 app.use("/api/admin", adminRouter);
