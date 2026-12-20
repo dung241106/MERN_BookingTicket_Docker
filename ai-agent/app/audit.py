@@ -41,6 +41,20 @@ AGENT_CONTAINERS_OBSERVED = Gauge(
     "ai_agent_containers_observed",
     "Number of Docker containers currently observed by the AI Agent",
 )
+QUICKSHOW_API_REPLICAS = Gauge(
+    "quickshow_api_replicas",
+    "Number of currently running QuickShow API replicas",
+)
+QUICKSHOW_CONTAINER_MEMORY_MB = Gauge(
+    "quickshow_container_memory_mb",
+    "Live container memory usage in MB collected via docker-socket-proxy",
+    ["service", "container"],
+)
+QUICKSHOW_CONTAINER_CPU_PERCENT = Gauge(
+    "quickshow_container_cpu_percent",
+    "Live container CPU usage percentage collected via docker-socket-proxy",
+    ["service", "container"],
+)
 
 
 class AuditLogger:

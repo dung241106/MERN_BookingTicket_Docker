@@ -4,7 +4,7 @@
   "tags": ["quickshow", "docker", "scale"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "10s",
   "panels": [
     {
@@ -15,7 +15,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "count(container_last_seen{name=~\"quickshow-.*\"}) or ai_agent_containers_observed",
+          "expr": "count(quickshow_container_memory_mb) or ai_agent_containers_observed",
           "refId": "A"
         }
       ]
@@ -28,7 +28,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "count(container_last_seen{name=~\"quickshow-docker-api-.*\"})",
+          "expr": "quickshow_api_replicas",
           "refId": "A"
         }
       ]
@@ -41,8 +41,8 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "container_memory_usage_bytes{name=~\"quickshow-.*\"} / 1024 / 1024",
-          "legendFormat": "{{name}}",
+          "expr": "quickshow_container_memory_mb",
+          "legendFormat": "{{service}} ({{container}})",
           "refId": "A"
         }
       ]
@@ -50,13 +50,13 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Container CPU Usage (cores)",
+      "title": "Container CPU Usage (%)",
       "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "rate(container_cpu_usage_seconds_total{name=~\"quickshow-.*\"}[1m])",
-          "legendFormat": "{{name}}",
+          "expr": "quickshow_container_cpu_percent",
+          "legendFormat": "{{service}} ({{container}})",
           "refId": "A"
         }
       ]

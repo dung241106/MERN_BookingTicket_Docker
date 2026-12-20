@@ -53,6 +53,31 @@ class InfrastructureCollector:
             raw = resp.content
             return raw.decode("utf-8", errors="ignore")
 
+    async def get_container_stats(self, container_id: str) -> Dict[str, float]:
+        url = f"{self.docker_proxy_url}/containers/{container_id}/stats?stream=false"
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                resp = await client.get(url)
+                if resp.status_code != 200:
+                    return {"memory_mb": 0.0, "cpu_percent": 0.0}
+                data = resp.json()
+            mem_usage = float((data.get("memory_stats") or {}).get("usage") or 0.0)
+            mem_mb = round(mem_usage / (1024 * 1024), 2)
+
+            cpu_stats = data.get("cpu_stats") or {}
+            precpu_stats = data.get("precpu_stats") or {}
+            cpu_delta = float((cpu_stats.get("cpu_usage") or {}).get("total_usage") or 0.0) - float(
+                (precpu_stats.get("cpu_usage") or {}).get("total_usage") or 0.0
+            )
+            sys_delta = float(cpu_stats.get("system_cpu_usage") or 0.0) - float(
+                precpu_stats.get("system_cpu_usage") or 0.0
+            )
+            online_cpus = int(cpu_stats.get("online_cpus") or len((cpu_stats.get("cpu_usage") or {}).get("percpu_usage") or []) or 1)
+            cpu_pct = round((cpu_delta / sys_delta) * online_cpus * 100.0, 2) if sys_delta > 0 and cpu_delta > 0 else 0.0
+            return {"memory_mb": mem_mb, "cpu_percent": cpu_pct}
+        except Exception:
+            return {"memory_mb": 0.0, "cpu_percent": 0.0}
+
     async def restart_container(self, container_id: str) -> bool:
         url = f"{self.docker_proxy_url}/containers/{container_id}/restart?t=10"
         async with httpx.AsyncClient(timeout=20.0) as client:

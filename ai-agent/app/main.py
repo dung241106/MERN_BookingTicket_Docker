@@ -17,6 +17,9 @@ from .audit import (
     AGENT_REDACTIONS_TOTAL,
     AGENT_RUNS_TOTAL,
     AGENT_TOKENS_USED,
+    QUICKSHOW_API_REPLICAS,
+    QUICKSHOW_CONTAINER_CPU_PERCENT,
+    QUICKSHOW_CONTAINER_MEMORY_MB,
     AuditLogger,
 )
 from .collector import InfrastructureCollector
@@ -53,6 +56,16 @@ async def run_aiops_cycle() -> Dict[str, Any]:
         return latest_report
 
     AGENT_CONTAINERS_OBSERVED.set(len(containers))
+    api_replicas = sum(1 for c in containers if c["service"].lower() == "api" and c["state"] == "running")
+    QUICKSHOW_API_REPLICAS.set(api_replicas)
+
+    running_qs = [c for c in containers if c["state"] == "running" and "quickshow" in c["name"].lower()]
+    if running_qs:
+        stats_list = await asyncio.gather(*(collector.get_container_stats(c["id"]) for c in running_qs))
+        for c, st in zip(running_qs, stats_list):
+            QUICKSHOW_CONTAINER_MEMORY_MB.labels(service=c["service"], container=c["name"]).set(st["memory_mb"])
+            QUICKSHOW_CONTAINER_CPU_PERCENT.labels(service=c["service"], container=c["name"]).set(st["cpu_percent"])
+
     prom_summary = await collector.query_prometheus_summary()
 
     # Collect tail logs for api & worker only
