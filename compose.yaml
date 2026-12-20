@@ -165,6 +165,7 @@ services:
       backend_net:
         aliases:
           - quickshow-inngest-dev
+      ops_net: {}
     restart: unless-stopped
     mem_limit: 256m
     cpus: "0.25"
