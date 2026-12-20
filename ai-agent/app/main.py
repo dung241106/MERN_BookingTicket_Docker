@@ -144,6 +144,30 @@ async def run_aiops_cycle() -> Dict[str, Any]:
     return report
 
 
+async def refresh_container_metrics() -> None:
+    try:
+        containers = await collector.list_containers()
+        AGENT_CONTAINERS_OBSERVED.set(len(containers))
+        api_replicas = sum(1 for c in containers if c["service"].lower() == "api" and c["state"] == "running")
+        QUICKSHOW_API_REPLICAS.set(api_replicas)
+
+        running_qs = [c for c in containers if c["state"] == "running" and "quickshow" in c["name"].lower()]
+        if running_qs:
+            stats_list = await asyncio.gather(*(collector.get_container_stats(c["id"]) for c in running_qs))
+            for c, st in zip(running_qs, stats_list):
+                QUICKSHOW_CONTAINER_MEMORY_MB.labels(service=c["service"], container=c["name"]).set(st["memory_mb"])
+                QUICKSHOW_CONTAINER_CPU_PERCENT.labels(service=c["service"], container=c["name"]).set(st["cpu_percent"])
+    except Exception:
+        pass
+
+
+async def _metrics_loop() -> None:
+    await asyncio.sleep(2)
+    while True:
+        await refresh_container_metrics()
+        await asyncio.sleep(10)
+
+
 async def _scheduler_loop() -> None:
     await asyncio.sleep(5)
     while True:
@@ -153,10 +177,12 @@ async def _scheduler_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    metrics_task = asyncio.create_task(_metrics_loop())
     task = asyncio.create_task(_scheduler_loop())
     try:
         yield
     finally:
+        metrics_task.cancel()
         task.cancel()
 
 
